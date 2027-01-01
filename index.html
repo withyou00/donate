@@ -255,6 +255,14 @@ footer{text-align:center;font-size:14px;padding:0 16px 20px}
 
         <button type="submit" class="submit-btn" id="submitBtn" disabled>ವಿವರ ಸಲ್ಲಿಸಿ (Submit)</button>
         <div id="formMsg" class="msg-box"></div>
+        <div id="thanksBox" style="display:none;text-align:center;margin-top:14px">
+          <img id="thanksImg" alt="ನಿಮ್ಮ ಅಭಿನಂದನಾ ಕಾರ್ಡ್" style="width:100%;max-width:380px;border-radius:14px;box-shadow:0 12px 26px rgba(0,0,0,.25)">
+          <div class="share-bar">
+            <a class="call-btn" id="thanksSave" download="abhinandane.png">⬇️ Download</a>
+            <button type="button" class="wa-btn" id="thanksShare" style="border:0;font:inherit;font-weight:700;cursor:pointer;display:none">📲 Share ಮಾಡಿ</button>
+          </div>
+          <small>Download ಆಗದಿದ್ದರೆ ಚಿತ್ರದ ಮೇಲೆ ಒತ್ತಿ ಹಿಡಿದು save ಮಾಡಿ.</small>
+        </div>
       </form>
     </section>
 
@@ -355,6 +363,12 @@ footer{text-align:center;font-size:14px;padding:0 16px 20px}
       setShareLink();
     }
 
+    let verified = [];
+    document.getElementById("donorList").addEventListener("click", e => {
+      const b = e.target.closest("[data-card]");
+      if (b) { const d = verified[b.dataset.card]; makeThanks(d.name, d.place, d); }
+    });
+
     async function loadStats() {
       try {
         const res = await fetch(SCRIPT_URL);
@@ -378,13 +392,17 @@ footer{text-align:center;font-size:14px;padding:0 16px 20px}
         if (!data.donors || data.donors.length === 0) {
           listEl.innerHTML = '<p style="font-size:14px;color:#64748b;">ಮೊದಲ ದಾನಿಯಾಗಿ ನೀವೇ ಹೆಸರು ಸೇರಿಸಿ 🙏</p>';
         } else {
+          verified = data.donors;
           listEl.innerHTML = data.donors.map(d => `
             <div class="donor-item">
               <div>
                 <div class="donor-name">${escapeHtml(d.name)}</div>
                 <div class="donor-place">${escapeHtml(d.place)} ${d.date ? "• " + escapeHtml(d.date) : ""}</div>
               </div>
-              <div class="donor-amt">₹${Number(d.amount).toLocaleString("en-IN")}</div>
+              <div style="text-align:right">
+                <div class="donor-amt">₹${Number(d.amount).toLocaleString("en-IN")}</div>
+                <button type="button" class="copy-btn" data-card="${data.donors.indexOf(d)}">🏅 ಕಾರ್ಡ್</button>
+              </div>
             </div>
           `).join("");
         }
@@ -412,11 +430,62 @@ footer{text-align:center;font-size:14px;padding:0 16px 20px}
       });
     }
 
+    // ===== ಅಭಿನಂದನಾ ಕಾರ್ಡ್ (ರಸೀದಿ ಅಲ್ಲ) =====
+    async function makeThanks(name, place, paid) {
+      const head = "'Baloo Tamma 2','Anek Kannada',sans-serif", body = "'Anek Kannada',sans-serif";
+      try { await Promise.all([document.fonts.load("800 60px 'Baloo Tamma 2'", name + "ನ"), document.fonts.load("600 40px 'Anek Kannada'", place + "ನ")]); } catch (_) {}
+      const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+      const x = c.getContext("2d");
+      const sky = x.createLinearGradient(0, 0, 0, 1350); sky.addColorStop(0, "#1f6a54"); sky.addColorStop(1, "#0c3227");
+      x.fillStyle = sky; x.fillRect(0, 0, 1080, 1350);
+      x.strokeStyle = "#9a5b25"; x.lineWidth = 44; x.strokeRect(22, 22, 1036, 1306);
+      x.strokeStyle = "#ffc93c"; x.lineWidth = 5; x.strokeRect(66, 66, 948, 1218);
+      const text = (t, y, size, color, font = body, weight = 700) => {
+        x.fillStyle = color; x.textAlign = "center";
+        do { x.font = `${weight} ${size}px ${font}`; } while (x.measureText(t).width > 880 && --size > 22);
+        x.fillText(t, 540, y);
+      };
+      const drop = (cx, cy, r) => {
+        const g = x.createRadialGradient(cx - r / 3, cy, 2, cx, cy, r * 1.4); g.addColorStop(0, "#bfeaff"); g.addColorStop(1, "#0a8fd6");
+        x.fillStyle = g; x.beginPath(); x.moveTo(cx, cy - r * 2);
+        x.bezierCurveTo(cx + r * .4, cy - r, cx + r, cy - r * .5, cx + r, cy);
+        x.arc(cx, cy, r, 0, Math.PI); x.bezierCurveTo(cx - r, cy - r * .5, cx - r * .4, cy - r, cx, cy - r * 2); x.fill();
+      };
+      text("ಸರಕಾರಿ ಕನ್ನಡ ಹಿರಿಯ ಪ್ರಾಥಮಿಕ ಶಾಲೆ", 165, 52, "#ffffff", head, 800);
+      text("ತುಮ್ಮರಗುದ್ದಿ, ಬೆಳಗಾವಿ", 235, 42, "#ffe9a8");
+      drop(540, 400, 60); drop(400, 420, 26); drop(680, 420, 26);
+      text(paid ? "ದೇಣಿಗೆ ಸ್ವೀಕೃತಿ ಪತ್ರ" : "ಹೃತ್ಪೂರ್ವಕ ಅಭಿನಂದನೆಗಳು", 570, 74, "#ffc93c", head, 800);
+      x.fillStyle = "#fffdf6"; x.fillRect(110, 630, 860, 250);
+      text(name, 745, 82, "#17233b", head, 800);
+      text(place, 830, 40, "#4b5563");
+      text("ನಮ್ಮ ಶಾಲೆಯ ನೀರಿನ ಕನಸಿಗೆ", 975, 46, "#ffffff");
+      text(paid ? "₹" + Number(paid.amount).toLocaleString("en-IN") + " ನೀಡಿ ಕೈಜೋಡಿಸಿದ್ದೀರಿ 🙏" : "ನೀವು ಕೈಜೋಡಿಸಿದ್ದೀರಿ 🙏", 1045, 46, "#ffffff");
+      text("“ನಿಮ್ಮ ಒಂದು ಹೆಜ್ಜೆ, ಮಕ್ಕಳ ನೂರು ನಗು”", 1145, 44, "#8fd8ff", head, 700);
+      text(paid ? "✅ ಪಾವತಿ ಪರಿಶೀಲಿಸಲಾಗಿದೆ • " + (paid.date || "") : new Date().toLocaleDateString("en-GB") + " • ಇದು ರಸೀದಿ ಅಲ್ಲ, ಪಾವತಿ ಪರಿಶೀಲನೆ ಬಾಕಿ ಇದೆ", 1240, paid ? 32 : 28, "#cbd5d1");
+
+      const blob = await new Promise(done => c.toBlob(done, "image/png"));
+      const url = c.toDataURL("image/png");
+      document.getElementById("thanksImg").src = url;
+      document.getElementById("thanksSave").href = url;
+      const file = new File([blob], "abhinandane.png", { type: "image/png" });
+      const share = document.getElementById("thanksShare");
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        share.style.display = "";
+        share.onclick = () => navigator.share({ files: [file], text: "ನಮ್ಮ ಶಾಲೆಯ ನೀರಿಗಾಗಿ ನಾನೂ ಕೈಜೋಡಿಸಿದೆ. ನೀವೂ ಬನ್ನಿ: " + location.href.split("#")[0] }).catch(() => {});
+      }
+      const box = document.getElementById("thanksBox");
+      // ದೃಢೀಕೃತ ಕಾರ್ಡ್ ಪಟ್ಟಿಯ ಕೆಳಗೆ, ಹೊಸದು ಫಾರ್ಮ್ ಕೆಳಗೆ
+      document.getElementById(paid ? "donorList" : "formMsg").after(box);
+      box.style.display = "";
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
     document.getElementById("donorForm").addEventListener("submit", async function (e) {
       e.preventDefault();
       const btn = document.getElementById("submitBtn");
       const msgBox = document.getElementById("formMsg");
       msgBox.style.display = "none";
+      document.getElementById("thanksBox").style.display = "none";
 
       const payload = {
         name: document.getElementById("name").value.trim(),
@@ -448,10 +517,11 @@ footer{text-align:center;font-size:14px;padding:0 16px 20px}
         msgBox.style.display = "block";
         if (result.status === "success") {
           msgBox.className = "msg-box msg-success";
-          msgBox.innerText = result.message;
+          msgBox.innerText = result.message + " ಹಣ ಪರಿಶೀಲನೆಯಾದ ನಂತರ ಕೆಳಗಿನ ದಾನಿಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ನಿಮ್ಮ ಹೆಸರಿನ ಪಕ್ಕದ 'ಕಾರ್ಡ್' ಒತ್ತಿ ದೃಢೀಕೃತ ಕಾರ್ಡ್ ಪಡೆಯಿರಿ.";
           document.getElementById("donorForm").reset();
           document.getElementById("amount").value = perPerson;
           loadStats();
+          makeThanks(payload.name, payload.place);
         } else {
           msgBox.className = "msg-box msg-error";
           msgBox.innerText = result.message;
